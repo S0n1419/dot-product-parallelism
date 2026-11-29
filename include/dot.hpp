@@ -1,8 +1,8 @@
 #pragma once
 #include <vector>
+#include <omp.h>
 #include <cstddef>
 
-// Tich vo huong song song bang OpenMP parallel for + reduction
 inline double dot_parallel(const std::vector<double>& a,
                            const std::vector<double>& b) {
     double s = 0.0;
