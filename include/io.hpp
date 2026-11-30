@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstddef>
 #include <fstream>
+#include <iomanip>
 #include <limits>
 #include <sstream>
 #include <stdexcept>
@@ -105,6 +106,27 @@ inline void read_input(const std::string& file_path,
                        std::vector<double>& a,
                        std::vector<double>& b) {
     InputData data = read_input(file_path);
-    a = std::move(data.a);
-    b = std::move(data.b);
+    a = std::move(input.a);
+    b = std::move(input.b);
+}
+
+// Ghi kết quả tính tích vô hướng ra tệp (giá trị tích vô hướng, n, số luồng, thời gian).
+inline void write_result(const std::string& file_path,
+                         double dot_result,
+                         std::size_t n,
+                         int num_threads,
+                         double elapsed_time) {
+    std::ofstream file(file_path, std::ios::app);
+    if (!file.is_open()) {
+        throw std::runtime_error("Không thể mở tệp đầu ra: " + file_path);
+    }
+
+    file << "Ket qua tich vo huong: " << std::fixed << std::setprecision(6) << dot_result << " | "
+         << "n = " << n << " | "
+         << "So luong = " << num_threads << " | "
+         << "Thoi gian = " << elapsed_time << " s\n";
+
+    if (file.bad()) {
+        throw std::runtime_error("Có lỗi khi ghi tệp đầu ra: " + file_path);
+    }
 }
