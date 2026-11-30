@@ -106,8 +106,8 @@ inline void read_input(const std::string& file_path,
                        std::vector<double>& a,
                        std::vector<double>& b) {
     InputData data = read_input(file_path);
-    a = std::move(input.a);
-    b = std::move(input.b);
+    a = std::move(data.a);
+    b = std::move(data.b);
 }
 
 // Ghi kết quả tính tích vô hướng ra tệp (giá trị tích vô hướng, n, số luồng, thời gian).
