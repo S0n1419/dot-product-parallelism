@@ -2,7 +2,7 @@
 #include <random>
 #include <vector>
 #include <omp.h>
-#include "dot.hpp"
+#include "dotprod/dot.hpp"
 
 int main() {
     const std::size_t n = 100'000'000;

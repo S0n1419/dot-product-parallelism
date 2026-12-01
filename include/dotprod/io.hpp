@@ -9,7 +9,7 @@
 #include <string>
 #include <utility>
 #include <vector>
-#include "timer.hpp"
+#include "dotprod/timer.hpp"
 
 namespace dotprod {
 
@@ -97,7 +97,7 @@ private:
 class OutputData {
 public:
     OutputData(std::size_t n, double dot_product, int num_threads,
-               timing::Stats timing_stats)
+               dotprod::timing::Stats timing_stats)
         : n_(n),
           dot_product_(dot_product),
           num_threads_(num_threads),
@@ -106,13 +106,15 @@ public:
     std::size_t size() const noexcept { return n_; }
     double dot_product() const noexcept { return dot_product_; }
     int num_threads() const noexcept { return num_threads_; }
-    const timing::Stats& timing_stats() const noexcept { return timing_stats_; }
+    const dotprod::timing::Stats& timing_stats() const noexcept {
+        return timing_stats_;
+    }
 
 private:
     std::size_t n_;
     double dot_product_;
     int num_threads_;
-    timing::Stats timing_stats_;
+    dotprod::timing::Stats timing_stats_;
 };
 
 } // namespace model
@@ -209,7 +211,8 @@ inline void write_result(const std::string& file_path,
     }
 
     if (file.tellp() == std::streampos(0)) {
-        file << "n,dot_product,threads," << timing::Stats::csv_header() << '\n';
+        file << "n,dot_product,threads,"
+             << dotprod::timing::Stats::csv_header() << '\n';
     }
     file << output.size() << ','
          << std::fixed << std::setprecision(6) << output.dot_product() << ','

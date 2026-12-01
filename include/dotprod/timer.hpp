@@ -1,8 +1,8 @@
 // Gom 4 thanh phan:
-//   timing::Timer          dong ho bam gio (start / stop / elapsed)
-//   timing::ScopedTimer    RAII: tu do khi ra khoi pham vi
-//   timing::benchmark()    chay ham nhieu lan, tra ve thong ke
-//   timing::do_not_optimize  ngan compiler loai bo phep tinh khong dung ket qua
+//   dotprod::timing::Timer          dong ho bam gio (start / stop / elapsed)
+//   dotprod::timing::ScopedTimer    RAII: tu do khi ra khoi pham vi
+//   dotprod::timing::benchmark()    chay ham nhieu lan, tra ve thong ke
+//   dotprod::timing::do_not_optimize  ngan compiler loai bo phep tinh khong dung ket qua
 #pragma once
 
 #include <algorithm>
@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 
+namespace dotprod {
 namespace timing {
 
 // ---------------------------------------------------------------------------
@@ -52,7 +53,7 @@ private:
 // ---------------------------------------------------------------------------
 // ScopedTimer: ghi thoi gian vao bien ngoai khi doi tuong bi huy
 //   double t;
-//   { timing::ScopedTimer s(t); work(); }   // t = thoi gian cua work()
+//   { dotprod::timing::ScopedTimer s(t); work(); }   // t = thoi gian cua work()
 // ---------------------------------------------------------------------------
 class ScopedTimer {
 public:
@@ -146,3 +147,4 @@ inline double efficiency(double t_serial, double t_parallel, int threads) {
 }
 
 }  // namespace timing
+}  // namespace dotprod

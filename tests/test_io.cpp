@@ -1,7 +1,7 @@
 
 #include <iostream>
 #include <exception>
-#include "io.hpp"
+#include "dotprod/io.hpp"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -14,20 +14,20 @@ int main() {
 
     try {
         // Đọc kích thước n và hai vectơ từ file input.txt.
-        InputData data = read_input("input.txt");
+        dotprod::model::InputData data = dotprod::io::read_input("input.txt");
 
         // Hiển thị dữ liệu đã đọc để kiểm tra.
         std::cout << "Đọc dữ liệu thành công!\n";
-        std::cout << "n = " << data.n << '\n';
+        std::cout << "n = " << data.size() << '\n';
 
         std::cout << "Vectơ A: ";
-        for (double x : data.a) {
+        for (double x : data.a()) {
             std::cout << x << ' ';
         }
         std::cout << '\n';
 
         std::cout << "Vectơ B: ";
-        for (double x : data.b) {
+        for (double x : data.b()) {
             std::cout << x << ' ';
         }
         std::cout << '\n';

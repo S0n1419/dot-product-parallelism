@@ -1,7 +1,7 @@
 #include <cmath>
 #include <cstdio>
 #include <vector>
-#include "dot.hpp"
+#include "dotprod/dot.hpp"
 
 int main() {
     std::vector<double> a(1'000'000, 0.5), b(1'000'000, 2.0);
