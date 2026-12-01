@@ -4,92 +4,181 @@
 #include <cstddef>
 #include <fstream>
 #include <iomanip>
-#include <limits>
 #include <sstream>
 #include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
+#include "timer.hpp"
 
-// Dữ liệu đầu vào của bài toán tích vô hướng.
-struct InputData {
-    std::size_t n;        // Số phần tử trong mỗi vectơ.
-    std::vector<double> a;
-    std::vector<double> b;
+namespace dotprod {
+
+// ============================================================
+//  model: các lớp dữ liệu (Vector, InputData, OutputData)
+// ============================================================
+namespace model {
+
+// Vectơ số thực double, sở hữu dữ liệu của mình.
+class Vector {
+public:
+    using value_type     = double;
+    using const_iterator = std::vector<double>::const_iterator;
+
+    Vector() = default;
+    explicit Vector(std::vector<double> values) : data_(std::move(values)) {}
+
+    // Phân tích một dòng văn bản thành vectơ đúng n phần tử hữu hạn.
+    // `name` chỉ dùng để tạo thông báo lỗi (ví dụ "A", "B").
+    static Vector parse(const std::string& line, std::size_t n,
+                        const std::string& name) {
+        std::istringstream stream(line);
+        std::vector<double> values;
+        values.reserve(n);
+
+        for (std::size_t i = 0; i < n; ++i) {
+            double value;
+            if (!(stream >> value) || !std::isfinite(value)) {
+                throw std::runtime_error(
+                    "Vectơ " + name + " thiếu hoặc sai dữ liệu từ phần tử thứ " +
+                    std::to_string(i + 1) + ".");
+            }
+            values.push_back(value);
+        }
+
+        std::string extra;
+        if (stream >> extra) {
+            throw std::runtime_error(
+                "Vectơ " + name + " có dữ liệu thừa (yêu cầu đúng " +
+                std::to_string(n) + " phần tử).");
+        }
+        return Vector(std::move(values));
+    }
+
+    std::size_t size() const noexcept { return data_.size(); }
+    bool empty() const noexcept { return data_.empty(); }
+
+    double operator[](std::size_t i) const noexcept { return data_[i]; }
+    double at(std::size_t i) const { return data_.at(i); }
+
+    const double* data() const noexcept { return data_.data(); }
+    const_iterator begin() const noexcept { return data_.begin(); }
+    const_iterator end() const noexcept { return data_.end(); }
+
+    const std::vector<double>& values() const& noexcept { return data_; }
+    std::vector<double> release() && noexcept { return std::move(data_); }
+
+private:
+    std::vector<double> data_;
 };
 
-namespace io_detail {
-inline std::vector<double> read_vector_line(const std::string& line,
-                                            std::size_t n,
-                                            const std::string& vector_name) {
-    std::istringstream stream(line);
-    std::vector<double> values;
-
-    for (std::size_t i = 0; i < n; ++i) {
-        double value;
-        if (!(stream >> value) || !std::isfinite(value)) {
-            throw std::runtime_error(
-                "Vectơ " + vector_name + " thiếu hoặc sai dữ liệu từ phần tử thứ " +
-                std::to_string(i + 1) + "."
-            );
+// Dữ liệu đầu vào: hai vectơ A, B cùng kích thước và không rỗng.
+class InputData {
+public:
+    InputData(Vector a, Vector b) : a_(std::move(a)), b_(std::move(b)) {
+        if (a_.empty() || a_.size() != b_.size()) {
+            throw std::invalid_argument(
+                "Hai vectơ đầu vào phải có cùng số phần tử và không được rỗng.");
         }
-        values.push_back(value);
     }
 
+    std::size_t size() const noexcept { return a_.size(); }
+    const Vector& a() const noexcept { return a_; }
+    const Vector& b() const noexcept { return b_; }
 
-    std::string extra;
-    if (stream >> extra) {
-        throw std::runtime_error(
-            "Vectơ " + vector_name + " có dữ liệu thừa (yêu cầu đúng " +
-            std::to_string(n) + " phần tử)."
-        );
-    }
-    return values;
-}
+    Vector take_a() && noexcept { return std::move(a_); }
+    Vector take_b() && noexcept { return std::move(b_); }
 
-} // namespace io_detail
+private:
+    Vector a_;
+    Vector b_;
+};
 
-inline InputData read_input(const std::string& file_path = "input.txt") {
-    std::ifstream file(file_path);
-    if (!file) {
-        throw std::runtime_error("Không thể mở file đầu vào: " + file_path);
-    }
+// Dữ liệu đầu ra: kết quả tích vô hướng + thông tin benchmark.
+class OutputData {
+public:
+    OutputData(std::size_t n, double dot_product, int num_threads,
+               timing::Stats timing_stats)
+        : n_(n),
+          dot_product_(dot_product),
+          num_threads_(num_threads),
+          timing_stats_(std::move(timing_stats)) {}
 
-    std::string line;
-    if (!std::getline(file, line)) {
-        throw std::runtime_error("File trống, không có kích thước n.");
-    }
+    std::size_t size() const noexcept { return n_; }
+    double dot_product() const noexcept { return dot_product_; }
+    int num_threads() const noexcept { return num_threads_; }
+    const timing::Stats& timing_stats() const noexcept { return timing_stats_; }
 
-  
+private:
+    std::size_t n_;
+    double dot_product_;
+    int num_threads_;
+    timing::Stats timing_stats_;
+};
+
+} // namespace model
+
+// ============================================================
+//  io: các hàm đọc file đầu vào và ghi kết quả ra file
+// ============================================================
+namespace io {
+
+namespace detail {
+
+// Bỏ UTF-8 BOM ở đầu dòng nếu có.
+inline void strip_utf8_bom(std::string& line) {
     if (line.size() >= 3 &&
         static_cast<unsigned char>(line[0]) == 0xEF &&
         static_cast<unsigned char>(line[1]) == 0xBB &&
         static_cast<unsigned char>(line[2]) == 0xBF) {
         line.erase(0, 3);
     }
+}
 
-    std::istringstream size_stream(line);
+// Đọc dòng kích thước n (số nguyên dương duy nhất).
+inline std::size_t parse_size(std::string line) {
+    strip_utf8_bom(line);
+
+    std::istringstream stream(line);
     long long n_signed = 0;
     std::string extra;
-    if (!(size_stream >> n_signed) || n_signed <= 0 || (size_stream >> extra)) {
+    if (!(stream >> n_signed) || n_signed <= 0 || (stream >> extra)) {
         throw std::runtime_error("Dòng đầu phải chứa đúng một số nguyên dương n.");
     }
-    const std::size_t n = static_cast<std::size_t>(n_signed);
+
+    const auto n = static_cast<std::size_t>(n_signed);
     if (n > std::vector<double>().max_size()) {
         throw std::runtime_error("Kích thước n vượt quá giới hạn cho phép.");
     }
+    return n;
+}
 
+// Đọc một dòng từ file, ném lỗi nếu thiếu.
+inline std::string require_line(std::ifstream& file, const std::string& message) {
+    std::string line;
     if (!std::getline(file, line)) {
-        throw std::runtime_error("Thiếu dòng chứa vectơ A.");
+        throw std::runtime_error(message);
     }
-    std::vector<double> a = io_detail::read_vector_line(line, n, "A");
+    return line;
+}
 
-    if (!std::getline(file, line)) {
-        throw std::runtime_error("Thiếu dòng chứa vectơ B.");
+} // namespace detail
+
+// Đọc file đầu vào: dòng 1 là n, dòng 2 là vectơ A, dòng 3 là vectơ B.
+inline model::InputData read_input(const std::string& file_path = "input.txt") {
+    std::ifstream file(file_path);
+    if (!file) {
+        throw std::runtime_error("Không thể mở file đầu vào: " + file_path);
     }
-    std::vector<double> b = io_detail::read_vector_line(line, n, "B");
 
-   
+    const std::size_t n = detail::parse_size(
+        detail::require_line(file, "File trống, không có kích thước n."));
+
+    model::Vector a = model::Vector::parse(
+        detail::require_line(file, "Thiếu dòng chứa vectơ A."), n, "A");
+    model::Vector b = model::Vector::parse(
+        detail::require_line(file, "Thiếu dòng chứa vectơ B."), n, "B");
+
+    std::string line;
     while (std::getline(file, line)) {
         if (line.find_first_not_of(" \t\r\n") != std::string::npos) {
             throw std::runtime_error("Có dữ liệu thừa sau dòng vectơ B.");
@@ -99,34 +188,38 @@ inline InputData read_input(const std::string& file_path = "input.txt") {
         throw std::runtime_error("Gặp lỗi trong lúc đọc file: " + file_path);
     }
 
-    return {n, std::move(a), std::move(b)};
+    return model::InputData(std::move(a), std::move(b));
 }
 
+// Phiên bản tương thích cũ: trả về hai std::vector<double>.
 inline void read_input(const std::string& file_path,
                        std::vector<double>& a,
                        std::vector<double>& b) {
-    InputData data = read_input(file_path);
-    a = std::move(data.a);
-    b = std::move(data.b);
+    model::InputData data = read_input(file_path);
+    a = std::move(data).take_a().release();
+    b = std::move(data).take_b().release();
 }
 
-// Ghi kết quả tính tích vô hướng ra tệp (giá trị tích vô hướng, n, số luồng, thời gian).
+// Ghi kết quả và thống kê thời gian benchmark ra tệp CSV (nối thêm vào cuối).
 inline void write_result(const std::string& file_path,
-                         double dot_result,
-                         std::size_t n,
-                         int num_threads,
-                         double elapsed_time) {
+                         const model::OutputData& output) {
     std::ofstream file(file_path, std::ios::app);
     if (!file.is_open()) {
         throw std::runtime_error("Không thể mở tệp đầu ra: " + file_path);
     }
 
-    file << "Ket qua tich vo huong: " << std::fixed << std::setprecision(6) << dot_result << " | "
-         << "n = " << n << " | "
-         << "So luong = " << num_threads << " | "
-         << "Thoi gian = " << elapsed_time << " s\n";
+    if (file.tellp() == std::streampos(0)) {
+        file << "n,dot_product,threads," << timing::Stats::csv_header() << '\n';
+    }
+    file << output.size() << ','
+         << std::fixed << std::setprecision(6) << output.dot_product() << ','
+         << output.num_threads() << ','
+         << output.timing_stats().to_csv() << '\n';
 
-    if (file.bad()) {
+    if (!file) {
         throw std::runtime_error("Có lỗi khi ghi tệp đầu ra: " + file_path);
     }
 }
+
+} // namespace io
+} // namespace dotprod
