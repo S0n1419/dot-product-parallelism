@@ -2,11 +2,13 @@
 
 #include <cmath>
 #include <cstddef>
+#include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <system_error>
 #include <utility>
 #include <vector>
 #include "dotprod/timer.hpp"
@@ -97,7 +99,7 @@ private:
 class OutputData {
 public:
     OutputData(std::size_t n, double dot_product, int num_threads,
-               dotprod::timing::Stats timing_stats)
+               timing::Stats timing_stats)
         : n_(n),
           dot_product_(dot_product),
           num_threads_(num_threads),
@@ -106,15 +108,13 @@ public:
     std::size_t size() const noexcept { return n_; }
     double dot_product() const noexcept { return dot_product_; }
     int num_threads() const noexcept { return num_threads_; }
-    const dotprod::timing::Stats& timing_stats() const noexcept {
-        return timing_stats_;
-    }
+    const timing::Stats& timing_stats() const noexcept { return timing_stats_; }
 
 private:
     std::size_t n_;
     double dot_product_;
     int num_threads_;
-    dotprod::timing::Stats timing_stats_;
+    timing::Stats timing_stats_;
 };
 
 } // namespace model
@@ -205,14 +205,21 @@ inline void read_input(const std::string& file_path,
 // Ghi kết quả và thống kê thời gian benchmark ra tệp CSV (nối thêm vào cuối).
 inline void write_result(const std::string& file_path,
                          const model::OutputData& output) {
+    // Xác định cần ghi header hay không TRƯỚC khi mở file. Không dùng
+    // tellp() sau khi mở với std::ios::app: trên một số thư viện chuẩn
+    // (đặc biệt MSVC) nó trả về 0 dù file đã có dữ liệu, khiến header
+    // bị ghi lặp lại ở mỗi lần ghi nối tiếp.
+    std::error_code ec;
+    const auto existing_size = std::filesystem::file_size(file_path, ec);
+    const bool need_header = ec || existing_size == 0;
+
     std::ofstream file(file_path, std::ios::app);
     if (!file.is_open()) {
         throw std::runtime_error("Không thể mở tệp đầu ra: " + file_path);
     }
 
-    if (file.tellp() == std::streampos(0)) {
-        file << "n,dot_product,threads,"
-             << dotprod::timing::Stats::csv_header() << '\n';
+    if (need_header) {
+        file << "n,dot_product,threads," << timing::Stats::csv_header() << '\n';
     }
     file << output.size() << ','
          << std::fixed << std::setprecision(6) << output.dot_product() << ','
