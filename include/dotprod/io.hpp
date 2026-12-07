@@ -41,7 +41,7 @@ public:
             double value;
             if (!(stream >> value) || !std::isfinite(value)) {
                 throw std::runtime_error(
-                    "Vectơ " + name + " thiếu hoặc sai dữ liệu từ phần tử thứ " +
+                    "Vector " + name + " is missing or has invalid data at element " +
                     std::to_string(i + 1) + ".");
             }
             values.push_back(value);
@@ -50,8 +50,8 @@ public:
         std::string extra;
         if (stream >> extra) {
             throw std::runtime_error(
-                "Vectơ " + name + " có dữ liệu thừa (yêu cầu đúng " +
-                std::to_string(n) + " phần tử).");
+                "Vector " + name + " has extra data (expected exactly " +
+                std::to_string(n) + " elements).");
         }
         return Vector(std::move(values));
     }
@@ -79,7 +79,7 @@ public:
     InputData(Vector a, Vector b) : a_(std::move(a)), b_(std::move(b)) {
         if (a_.empty() || a_.size() != b_.size()) {
             throw std::invalid_argument(
-                "Hai vectơ đầu vào phải có cùng số phần tử và không được rỗng.");
+                "Input vectors must have the same number of elements and must not be empty.");
         }
     }
 
@@ -144,12 +144,13 @@ inline std::size_t parse_size(std::string line) {
     long long n_signed = 0;
     std::string extra;
     if (!(stream >> n_signed) || n_signed <= 0 || (stream >> extra)) {
-        throw std::runtime_error("Dòng đầu phải chứa đúng một số nguyên dương n.");
+        throw std::runtime_error(
+            "The first line must contain exactly one positive integer n.");
     }
 
     const auto n = static_cast<std::size_t>(n_signed);
     if (n > std::vector<double>().max_size()) {
-        throw std::runtime_error("Kích thước n vượt quá giới hạn cho phép.");
+        throw std::runtime_error("Vector size n exceeds the supported limit.");
     }
     return n;
 }
@@ -169,25 +170,25 @@ inline std::string require_line(std::ifstream& file, const std::string& message)
 inline model::InputData read_input(const std::string& file_path = "input.txt") {
     std::ifstream file(file_path);
     if (!file) {
-        throw std::runtime_error("Không thể mở file đầu vào: " + file_path);
+        throw std::runtime_error("Unable to open input file: " + file_path);
     }
 
     const std::size_t n = detail::parse_size(
-        detail::require_line(file, "File trống, không có kích thước n."));
+        detail::require_line(file, "Input file is empty; missing vector size n."));
 
     model::Vector a = model::Vector::parse(
-        detail::require_line(file, "Thiếu dòng chứa vectơ A."), n, "A");
+        detail::require_line(file, "Missing line containing vector A."), n, "A");
     model::Vector b = model::Vector::parse(
-        detail::require_line(file, "Thiếu dòng chứa vectơ B."), n, "B");
+        detail::require_line(file, "Missing line containing vector B."), n, "B");
 
     std::string line;
     while (std::getline(file, line)) {
         if (line.find_first_not_of(" \t\r\n") != std::string::npos) {
-            throw std::runtime_error("Có dữ liệu thừa sau dòng vectơ B.");
+            throw std::runtime_error("Extra data after the vector B line.");
         }
     }
     if (file.bad()) {
-        throw std::runtime_error("Gặp lỗi trong lúc đọc file: " + file_path);
+        throw std::runtime_error("Error while reading input file: " + file_path);
     }
 
     return model::InputData(std::move(a), std::move(b));
@@ -215,7 +216,7 @@ inline void write_result(const std::string& file_path,
 
     std::ofstream file(file_path, std::ios::app);
     if (!file.is_open()) {
-        throw std::runtime_error("Không thể mở tệp đầu ra: " + file_path);
+        throw std::runtime_error("Unable to open output file: " + file_path);
     }
 
     if (need_header) {
@@ -227,7 +228,7 @@ inline void write_result(const std::string& file_path,
          << output.timing_stats().to_csv() << '\n';
 
     if (!file) {
-        throw std::runtime_error("Có lỗi khi ghi tệp đầu ra: " + file_path);
+        throw std::runtime_error("Error while writing output file: " + file_path);
     }
 }
 
