@@ -9,7 +9,7 @@ inline void check_same_size(const std::vector<double>& a,
                             const std::vector<double>& b) {
     if (a.size() != b.size()) {
         throw std::invalid_argument(
-            "dot: kích thước hai vectơ khác nhau (" +
+            "dot: vector sizes differ (" +
             std::to_string(a.size()) + " vs " + std::to_string(b.size()) + ")");
     }
 }
