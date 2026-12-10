@@ -63,16 +63,17 @@ Tài liệu tổng hợp lịch sử commit có thể truy cập từ nhánh `ma
 
 ### 4. Ghi kết quả CSV
 
-- **Thời gian:** Chưa xác nhận ngày dùng AI; commit liên quan: `23835a8`, `f4f2b9e`.
-- **Người sử dụng:** Nghiêm Hạnh theo bản khai hiện có; cần xác nhận.
-- **Công cụ/mô hình:** Chưa xác nhận công cụ cụ thể cho mục này.
-- **Mục đích:** Xây dựng `OutputData` và `write_result()` ghi kết quả và thống kê ra CSV.
-- **Prompt hoặc tóm tắt prompt:** Theo bản khai: yêu cầu viết hàm ghi nối tiếp tương thích với cấu trúc và namespace của nhóm.
-- **Kết quả:** Gợi ý dùng `std::ios::app`, định dạng số và xử lý lỗi tệp.
-- **Phần đã sử dụng:** Các ý tưởng cho `OutputData` và `write_result()`; cần xác nhận phần thực sự tiếp nhận.
-- **Chỉnh sửa của nhóm:** Phiên bản ban đầu dùng `file.tellp() == 0` để quyết định ghi header; sau khi phát hiện header bị lặp, mã hiện tại dùng `std::filesystem::file_size()`. Không khẳng định điều kiện ban đầu luôn hoạt động đúng.
-- **Kiểm chứng:** Test hiện có kiểm tra nội dung, ghi nối tiếp và đường dẫn lỗi; cần bổ sung kết quả chạy, môi trường và phạm vi kiểm tra tài nguyên. Tham khảo [`std::basic_ofstream`](https://en.cppreference.com/w/cpp/io/basic_ofstream) và [`std::setprecision`](https://en.cppreference.com/w/cpp/io/manip/setprecision).
-- **Commit/issue liên quan:** [`23835a8`](https://github.com/S0n1419/dot-product-parallelism/commit/23835a8), [`f4f2b9e`](https://github.com/S0n1419/dot-product-parallelism/commit/f4f2b9e), [`66394bc`](https://github.com/S0n1419/dot-product-parallelism/commit/66394bc).
+- **Thời gian:** 29/11/2026 – 30/11/2026.
+- **Người sử dụng:** Nghiêm Hạnh.
+- **Công cụ/mô hình:** Google Gemini.
+- **Mục đích:** Xây dựng hàm `write_result()` ghi nối tiếp kết quả tích vô hướng ra tệp, sau đó cập nhật lớp `OutputData` và `write_result()` xuất CSV tương thích với cấu trúc và namespace của nhóm.
+- **Prompt hoặc tóm tắt prompt:** Yêu cầu hỗ trợ tạo nhánh Git, ghép hàm `write_result()` vào cuối `include/io.hpp` của Khánh Vân, viết chương trình chạy thử `test_write.cpp`, và tách phần `OutputData` cùng `write_result()` từ bản mẫu của trưởng nhóm để đẩy lên nhánh chung `feature/io`.
+- **Kết quả:** Bản nháp hàm `write_result()` dùng `std::ios::app` và `std::setprecision(6)`, mã nguồn chạy thử `test_write.cpp`, cùng phần trích xuất `OutputData` và `write_result()` ghi CSV trong `namespace dotprod::io`.
+- **Phần đã sử dụng:** Hàm `write_result()` ban đầu trên nhánh `feature/hanh-write-result` (`23835a8`); lớp `OutputData` và `write_result()` trích từ bản mẫu của trưởng nhóm trên nhánh `feature/io` (`f4f2b9e`).
+- **Chỉnh sửa của nhóm:** Nghiêm Hạnh đồng bộ kiểu dữ liệu (`std::size_t`, `double`), bổ sung `<iomanip>` và kiểm tra lỗi `std::runtime_error` khi tích hợp vào `include/io.hpp`. Phiên bản ban đầu dùng `file.tellp() == std::streampos(0)` để quyết định ghi header; sau khi Khánh Vân phát hiện lỗi lặp header CSV, Thái Sơn sửa lại dùng `std::filesystem::file_size()` tại commit `66394bc`.
+- **Kiểm chứng:** Ở giai đoạn đầu có chuẩn bị tệp chạy thử `test_write.cpp` để kiểm tra ghi tệp cục bộ nhưng chưa lưu lại log kết quả chạy. Chưa có bằng chứng kiểm tra rò rỉ tài nguyên chuyên sâu.
+- **Nguồn và điều kiện sử dụng:** [`std::basic_ofstream`](https://en.cppreference.com/w/cpp/io/basic_ofstream), [`std::setprecision`](https://en.cppreference.com/w/cpp/io/manip/setprecision). Cờ `std::ios::app` dùng để ghi nối tiếp không ghi đè dữ liệu cũ; `std::fixed` và `std::setprecision(6)` định dạng số thực. Đây là tài liệu đối chiếu API, không phải bằng chứng bản quyền của mã AI gợi ý.
+- **Commit/issue liên quan:** [`23835a8`](https://github.com/S0n1419/dot-product-parallelism/commit/23835a8), [`f4f2b9e`](https://github.com/S0n1419/dot-product-parallelism/commit/f4f2b9e), [`66394bc`](https://github.com/S0n1419/dot-product-parallelism/commit/66394bc), [PR #4](https://github.com/S0n1419/dot-product-parallelism/pull/4), [PR #7](https://github.com/S0n1419/dot-product-parallelism/pull/7).
 
 ### 5. Timer và thống kê benchmark
 
@@ -116,15 +117,16 @@ Tài liệu tổng hợp lịch sử commit có thể truy cập từ nhánh `ma
 
 ### 8. Kiểm thử tích vô hướng
 
-- **Thời gian:** Chưa xác nhận ngày dùng AI; commit liên quan: `40983b2`.
-- **Người sử dụng:** Nghiêm Hạnh theo bản khai hiện có; cần xác nhận.
-- **Công cụ/mô hình:** Chưa xác nhận.
-- **Mục đích:** Cải thiện test cho `dot_serial`, `dot_parallel` và `check_same_size()`.
-- **Prompt hoặc tóm tắt prompt:** Theo bản khai: đề nghị bổ sung trường hợp biên, kiểm tra ngoại lệ và test có tác dụng trong bản build Release.
-- **Kết quả:** Gợi ý các hàm kiểm tra thay cho `assert`, so sánh số thực có dung sai và bổ sung test.
-- **Phần đã sử dụng:** Các test vectơ rỗng, một phần tử, lẻ, số âm/0, kích thước lớn và không khớp; cần xác nhận phần thực sự từ AI.
-- **Chỉnh sửa của nhóm:** Điều chỉnh test theo giao diện và yêu cầu dự án.
-- **Kiểm chứng:** Test hiện dùng dung sai `1e-9 * max(1, abs(expected))`; cần ghi số luồng, môi trường và kết quả chạy. Dung sai không chứng minh an toàn cho mọi trường hợp số thực.
+- **Thời gian:** 01/12/2026.
+- **Người sử dụng:** Nghiêm Hạnh.
+- **Công cụ/mô hình:** Google Gemini.
+- **Mục đích:** Nâng cấp `tests/test_dot.cpp` cho `dot_serial`, `dot_parallel` và `check_same_size()` theo tiêu chí nghiệm thu, đồng thời xử lý lỗi thiếu trình biên dịch CMake/MinGW trên Windows.
+- **Prompt hoặc tóm tắt prompt:** Chuyển yêu cầu cải thiện `tests/test_dot.cpp` từ trưởng nhóm (thay `assert` bằng helper in `[PASS]`/`[FAIL]` để chạy được ở bản `Release`, thêm các trường hợp biên, so sánh dung sai tương đối và kiểm tra ngoại lệ `std::invalid_argument`), yêu cầu chỉ thực hiện phần của Hạnh, và hỏi cách sửa lỗi `CMAKE_CXX_COMPILER not set` để chạy `ctest -V` trên máy cá nhân.
+- **Kết quả:** Bản mã nguồn `tests/test_dot.cpp` gồm 3 hàm helper (`expect_near`, `expect_no_throw`, `expect_throw_invalid`) và 8 nhóm test case; hướng dẫn cài bộ biên dịch WinLibs (`winget install -e --id BrechtSanders.WinLibs.POSIX.UCRT`), build bằng CMake (`MinGW Makefiles`) và chạy `ctest --test-dir build -V`.
+- **Phần đã sử dụng:** Toàn bộ các hàm helper và 8 nhóm test case (1M phần tử, rỗng, 1 phần tử, kích thước lẻ, số âm/0, `n = 10000` xác định, kiểm tra cùng kích thước và lệch kích thước `3 vs 2`, `0 vs 1`) trong `tests/test_dot.cpp`; lệnh cài đặt công cụ và đổi tên nhánh sang `feature/test_dot`.
+- **Chỉnh sửa của nhóm:** Nghiêm Hạnh cập nhật `tests/test_dot.cpp`, giữ nguyên `#include "dotprod/dot.hpp"` không dùng namespace, dọn thư mục `build` trước khi commit và mở PR #8.
+- **Kiểm chứng:** Test dùng dung sai tương đối `1e-9 * std::max(1.0, std::abs(expected))` để so sánh `dot_parallel` với `dot_serial`. Đã cài đặt môi trường biên dịch trên Windows để build và chạy `ctest --test-dir build -V`, nhưng chưa lưu lại log đầu ra chi tiết và số luồng OpenMP cụ thể của lần chạy.
+- **Nguồn và điều kiện sử dụng:** [`CMake CTest Documentation`](https://cmake.org/cmake/help/latest/manual/ctest.1.html), [`std::abs` / `std::fabs`](https://en.cppreference.com/w/cpp/numeric/math/fabs). So sánh bằng dung sai tương đối là cần thiết vì OpenMP reduction thay đổi thứ tự cộng dấu phẩy động so với tuần tự. Đây là tài liệu đối chiếu kỹ thuật.
 - **Commit/issue liên quan:** [`40983b2`](https://github.com/S0n1419/dot-product-parallelism/commit/40983b2), [PR #8](https://github.com/S0n1419/dot-product-parallelism/pull/8).
 
 ### 9. Kiểm thử I/O, CTest và phân tích lỗi CSV
@@ -160,17 +162,16 @@ Tài liệu tổng hợp lịch sử commit có thể truy cập từ nhánh `ma
 
 ### 11. Tạo và bổ sung tài liệu công khai AI, đóng góp
 
-- **Thời gian:** 09/12/2026, 10/12/2026. Ngày sử dụng AI của Hạnh chưa xác nhận.
-- **Người sử dụng:** Khánh Vân đối với phần khai báo cá nhân; việc sử dụng AI của Hạnh cho bản tài liệu đầu chưa xác nhận.
-- **Công cụ/mô hình:** ChatGPT, Gemini.
-- **Mục đích:** Tổng hợp lịch sử sử dụng AI, đóng góp cá nhân, tài liệu đối chiếu và bằng chứng kiểm thử.
-- **Prompt hoặc tóm tắt prompt:** Đối chiếu lịch sử trao đổi và commit Git, soạn nội dung Markdown cho `AI_USAGE.md` và `CONTRIBUTIONS.md`, tinh chỉnh văn phong và cập nhật.
-- **Kết quả:** Nội dung khai báo cá nhân, các liên kết commit và tài liệu tham khảo kỹ thuật.
-- **Phần đã sử dụng:** Nội dung khai báo AI và dòng đóng góp trong hai tệp Markdown; AI cũng hỗ trợ cập nhật các mục cá nhân trong bản nhật ký này.
-- **Chỉnh sửa của nhóm:** Bản cập nhật bổ sung thông tin về đọc dữ liệu, tích hợp I/O, kiểm thử và phân tích lỗi CSV.
-- **Kiểm chứng:** Log Git xác nhận commit `e46d083` sửa hai tệp, 48 dòng thêm và 4 dòng xóa, push thành công. Đối chiếu các mã commit và log CTest với lịch sử trao đổi. Chưa xác nhận việc kiểm chứng riêng của các thành viên khác.
+- **Thời gian:** 09/12/2026 (Nghiêm Hạnh tạo bản đầu), 09/12/2026 – 10/12/2026 (Khánh Vân cập nhật), 10/12/2026 (Nghiêm Hạnh bổ sung chi tiết).
+- **Người sử dụng:** Nghiêm Hạnh (bản đầu và phần bổ sung cá nhân); Khánh Vân (phần khai báo cá nhân).
+- **Công cụ/mô hình:** Google Gemini (Nghiêm Hạnh); ChatGPT, Gemini (Khánh Vân).
+- **Mục đích:** Khởi tạo và tổng hợp lịch sử sử dụng AI, đóng góp cá nhân, tài liệu đối chiếu và bằng chứng kiểm thử.
+- **Prompt hoặc tóm tắt prompt:** Nghiêm Hạnh yêu cầu hướng dẫn tra cứu `git log --stat`, soạn bản khung `AI_USAGE.md` và `CONTRIBUTIONS.md` ban đầu, sau đó đối chiếu lịch sử trao đổi để bổ sung chi tiết các mục cá nhân (mục 4, 8, 11). Khánh Vân đối chiếu lịch sử trao đổi và commit Git để cập nhật phần cá nhân.
+- **Kết quả:** Bản khung đầu tiên của `AI_USAGE.md` và `CONTRIBUTIONS.md` (`ef8e6b3`), bản cập nhật phần Khánh Vân (`e46d083`), và bản bổ sung chi tiết phần Nghiêm Hạnh.
+- **Phần đã sử dụng:** Khung Markdown, nội dung khai báo AI chi tiết theo từng công việc, các liên kết commit và tài liệu tham khảo kỹ thuật trong hai tệp Markdown.
+- **Chỉnh sửa của nhóm:** Nghiêm Hạnh tạo nhánh `docs/ai-usage-contributions` đẩy bản đầu; Khánh Vân bổ sung thông tin đọc dữ liệu, tích hợp I/O, kiểm thử và phân tích lỗi CSV trên nhánh `docs/van-ai-usage`; Nghiêm Hạnh tạo nhánh mới từ `docs/van-ai-usage` để hoàn thiện các mục cá nhân.
+- **Kiểm chứng:** Lịch sử Git xác nhận commit `ef8e6b3` (Nghiêm Hạnh) và `e46d083` (Khánh Vân, sửa 2 tệp, 48 dòng thêm, 4 dòng xóa). Các mục của Nghiêm Hạnh đã được đối chiếu với lịch sử trao đổi Gemini và commit trên repo. Chưa xác nhận việc kiểm chứng riêng của các thành viên khác.
 - **Commit/issue liên quan:** [`ef8e6b3`](https://github.com/S0n1419/dot-product-parallelism/commit/ef8e6b3), [`e46d083`](https://github.com/S0n1419/dot-product-parallelism/commit/e46d083), [PR #11](https://github.com/S0n1419/dot-product-parallelism/pull/11), [PR #12](https://github.com/S0n1419/dot-product-parallelism/pull/12).
-
 ## Kế hoạch kiểm chứng chung
 
 Những mục sau là **việc cần thực hiện hoặc bổ sung bằng chứng**, không khẳng định đã hoàn thành:
